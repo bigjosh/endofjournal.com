@@ -111,7 +111,7 @@
 
   /* ---------- images ---------- */
 
-  const src = (pi, h = imgH) => (pi == null ? "" : `img/${h}/${pages[pi].id}.webp`);
+  const src = (pi, h = imgH) => (pi == null ? "" : `img/${h}/${pages[pi].id}.webp?v=${pages[pi].v}`);
   const low = (pi) => src(pi, J.heights[0]); // 600 px, about 26 KB: the stand-in
 
   // Until the sharp page has arrived, the small one shows behind it (as the

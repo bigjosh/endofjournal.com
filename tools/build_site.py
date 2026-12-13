@@ -7,6 +7,7 @@ Reads   processed/manifest.json      reading order and page geometry
         content/transcript.json      typed text, page numbers and dates per page
 Writes  docs/img/<height>/<page>.webp  the page images at each display size
         docs/journal.json              everything the reader needs, in reading order
+        docs/og.jpg, docs/icons/       the cover, for shared links and for the installed app
 
 Run process_scans.py first. docs/ is then the complete website. GitHub Pages serves
 it straight from main; any other static host can serve the folder as it is. The
@@ -16,6 +17,7 @@ alone here.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import sys
@@ -31,6 +33,7 @@ HEIGHTS = (600, 1200, 1600)  # smaller copies; the 2400 px master is copied unch
 QUALITY = 84
 COVER_QUALITY = 70  # the plaid cloth compresses badly; at 70 it looks the same and is a third the size
 IMAGES_VERSION = "2"  # bump to rebuild every image after changing the sizes or qualities above
+PLUM = (43, 22, 41)  # the page behind the book, as --table in style.css and the app manifest
 
 
 def label(page: dict) -> str:
@@ -98,6 +101,15 @@ def resize(src: Path, dst: Path, height: int, quality: int, fresh: bool) -> None
         im.save(dst, "WEBP", quality=quality, method=5)
 
 
+def on_square(cover: Image.Image, size: int, height: float, background: tuple | None) -> Image.Image:
+    """The cover centred on a square, `height` of it tall, for an app icon."""
+    h = round(size * height)
+    im = cover.resize((round(cover.width * h / cover.height), h), Image.LANCZOS).convert("RGBA")
+    icon = Image.new("RGBA", (size, size), (*background, 255) if background else (0, 0, 0, 0))
+    icon.alpha_composite(im, ((size - im.width) // 2, (size - h) // 2))
+    return icon.convert("RGB") if background else icon
+
+
 def main() -> int:
     manifest = json.loads((ROOT / "processed" / "manifest.json").read_text("utf-8"))
     tr_path = ROOT / "content" / "transcript.json"
@@ -157,6 +169,9 @@ def main() -> int:
             elif fresh or not dst.exists() or dst.stat().st_mtime < src.stat().st_mtime:
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(src, dst)
+            # Changes when the page's images do, and goes in their addresses (?v=), so a
+            # copy kept by a browser or the installed app is never mistaken for the new one.
+            page["v"] = hashlib.sha256(IMAGES_VERSION.encode() + dst.read_bytes()).hexdigest()[:8]
         spreads.append(row)
 
     seen = {}
@@ -178,12 +193,25 @@ def main() -> int:
     }
     (SITE / "journal.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), "utf-8")
     cover = next((p for p in pages if p.get("role") == "cover"), pages[0] if pages else None)
-    if cover:  # the picture shown when someone shares a link to the site
+    if cover:
         with Image.open(ROOT / "processed" / "pages" / f"{cover['id']}.webp") as im:
-            im = im.convert("RGBa").resize((round(im.width * 560 / im.height), 560), Image.LANCZOS).convert("RGBA")
-            card = Image.new("RGB", (1200, 630), (43, 22, 41))
-            card.paste(im, ((1200 - im.width) // 2, 35), im)
+            im = im.convert("RGBa")
+            # the picture shown when someone shares a link to the site
+            card = Image.new("RGB", (1200, 630), PLUM)
+            small = im.resize((round(im.width * 560 / im.height), 560), Image.LANCZOS).convert("RGBA")
+            card.paste(small, ((1200 - small.width) // 2, 35), small)
             card.save(SITE / "og.jpg", quality=86)
+            # the installed app's icons, named in docs/manifest.webmanifest and index.html
+            icons = SITE / "icons"
+            icons.mkdir(exist_ok=True)
+            im = im.crop(im.getbbox())
+            for name, size, height, background in (
+                ("icon-192", 192, 0.96, None),
+                ("icon-512", 512, 0.96, None),
+                ("maskable-512", 512, 0.64, PLUM),  # phones cut this to a circle or squircle
+                ("apple-touch-icon", 180, 0.78, PLUM),
+            ):
+                on_square(im, size, height, background).save(icons / f"{name}.png", optimize=True)
     used = {f"{p['id']}.webp" for p in pages}
     for d in (SITE / "img").glob("*"):
         for f in d.glob("*.webp"):

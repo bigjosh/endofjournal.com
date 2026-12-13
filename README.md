@@ -33,5 +33,15 @@ so pushing to `main` updates endofjournal.com. `docs/CNAME` names the domain and
 `docs/.nojekyll` tells Pages to serve the files as they are. Any other static host
 can serve the folder unchanged.
 
+## Installing it, and reading offline
+
+Browsers offer to install the site as an app because of `docs/manifest.webmanifest`;
+the page has no install button of its own. Once installed, `docs/offline.js` saves the
+whole journal (97 MB on a computer or tablet, 27 MB on a phone) and `docs/sw.js` answers
+from that copy. Ordinary visitors download nothing extra. The app checks for a newer
+version each time it is opened with a connection, and fetches only what changed: it
+goes by the `?v=` on each file, so raise the number in `index.html` after editing a
+script or the stylesheet. The build does this for the page images.
+
 `scans/` and `processed/` stay out of git (see `.gitignore`); keep the TIFFs backed up
 somewhere, since everything else can be rebuilt from them.
