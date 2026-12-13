@@ -3,4 +3,7 @@
   <path d="M5 9h22M5 19h22M12 2v28M20 2v28" stroke="#c4467a" stroke-width="4" opacity=".75"/>
   <path d="M5 9h22M5 19h22M12 2v28M20 2v28" stroke="#ecd3e3" stroke-width="1" opacity=".5"/>
   <rect x="5" y="2" width="3" height="28" fill="#4a1838"/>
+  <!-- The cover's title box. Larger than life and on even numbers, to stay sharp at 16 px. -->
+  <rect x="13" y="7" width="12" height="6" fill="#4a1838"/>
+  <rect x="14" y="8" width="10" height="4" fill="#f9e9f0"/>
 </svg>
