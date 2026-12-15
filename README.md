@@ -10,8 +10,9 @@ A reader for Adam's handwritten journal from India, made from flatbed scans of e
    It only processes new or changed scans, and prints a warning if a page was clipped.
 3. Add the new pages to `content/transcript.json`: one entry per page, with the
    circled page number, any date headings, the typed text, and the same words split
-   into the handwritten lines (`lines`, a tab at the start of an indented line),
-   which the typed view follows line for line. The page number is
+   into the handwritten lines (`lines`), which the typed view follows line for line.
+   There, a tab starts an indented line, two tabs one set in the middle of the space
+   left on the page, and `__words__` are underlined. The page number is
    what puts a spread in its place, so a missed spread scanned later still lands
    in the right spot. A later scan of the same page replaces the earlier one.
 4. Rebuild the website:

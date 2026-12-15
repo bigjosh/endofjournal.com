@@ -608,6 +608,7 @@
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const inline = (s) => esc(s)
     .replace(/~~(.+?)~~/g, "<s>$1</s>")
+    .replace(/__(.+?)__/g, "<u>$1</u>")
     .replace(/\[illegible\]/g, '<span class="unsure">[illegible]</span>')
     .replace(/\[([^\]]+?)\?\]/g, '<span class="unsure" title="Best guess">$1</span>');
 
@@ -620,12 +621,12 @@
       // break, so carry it into the next line.
       let striking = false;
       for (const raw of p.lines) {
-        const indent = raw.startsWith("\t");
-        let line = raw.replace(/^\t/, "").trim();
+        const set = raw.startsWith("\t\t") ? " centred" : raw.startsWith("\t") ? " in" : "";
+        let line = raw.trim();
         if (striking) line = "~~" + line;
         if ((line.match(/~~/g) || []).length % 2) { line += "~~"; striking = !striking; }
         const date = p.dates.includes(line);
-        html += `<p class="ln${indent ? " in" : ""}${date ? " date" : ""}">${inline(line)}</p>`;
+        html += `<p class="ln${set}${date ? " date" : ""}">${inline(line)}</p>`;
       }
       return html;
     }
